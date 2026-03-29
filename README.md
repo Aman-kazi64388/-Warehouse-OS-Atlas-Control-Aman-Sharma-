@@ -1,6 +1,10 @@
+# WarehouseMangementAman
+
 # Atlas Control — Warehouse OS
 
 FastAPI + Postgres backend with a Tailwind/HTML frontend for role-aware warehouse ops. Ships with Australian-region seed data (warehouses, locations, suppliers, inventory, orders, transfers) and AUD currency formatting.
+
+Maintained by Aman Sharma.
 
 ## Quick start
 
