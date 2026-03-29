@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Control | Sales</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="../assets/js/config.js?v=20260328c"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0"
+    />
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20260328c" />
+  </head>
+  <body
+    data-page="sales"
+    data-section="Revenue Desk"
+    data-title="Sales"
+    data-description="Monitor revenue performance and completed order activity."
+    data-required-permission="sales:view"
+  >
+    <div id="app"></div>
+
+    <template id="page-template">
+      <div id="salesExportArea" class="grid gap-6">
+        <section class="grid gap-6 lg:grid-cols-4" id="salesMetrics"></section>
+
+        <section class="module-surface">
+          <div class="analytics-toolbar">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Revenue Studio</p>
+              <h3 class="mt-2 font-display text-2xl font-semibold">Sales analytics</h3>
+              <p id="salesFilterSummary" class="mt-2 text-sm text-slate-500">Filters: All warehouses</p>
+            </div>
+            <div class="analytics-actions">
+              <select id="salesWarehouseFilter" class="table-toolbar-select analytics-select">
+                <option value="all">All warehouses</option>
+              </select>
+              <button id="downloadSalesPdf" class="rounded-full primary-gradient-btn px-4 py-2.5 text-sm font-semibold text-white transition">Download sales PDF</button>
+            </div>
+          </div>
+
+          <div class="mt-6 grid gap-6 lg:grid-cols-3">
+            <article class="chart-card">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Sales Trend</p>
+                  <h4 class="mt-2 font-display text-lg font-semibold">Revenue by day</h4>
+                </div>
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+                  <i class="bi bi-graph-up"></i>
+                </span>
+              </div>
+              <div class="chart-shell mt-6">
+                <canvas id="salesTrendChart" class="chart-canvas"></canvas>
+              </div>
+            </article>
+
+            <article class="chart-card">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.26em] text-clay-500">Payment Mix</p>
+                  <h4 class="mt-2 font-display text-lg font-semibold">Sales by payment</h4>
+                </div>
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-clay-100 text-clay-700">
+                  <i class="bi bi-credit-card-fill"></i>
+                </span>
+              </div>
+              <div class="chart-shell mt-6">
+                <canvas id="salesPaymentChart" class="chart-canvas"></canvas>
+              </div>
+            </article>
+
+            <article class="chart-card">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Warehouse Share</p>
+                  <h4 class="mt-2 font-display text-lg font-semibold">Revenue by warehouse</h4>
+                </div>
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+                  <i class="bi bi-building"></i>
+                </span>
+              </div>
+              <div class="chart-shell mt-6">
+                <canvas id="salesWarehouseChart" class="chart-canvas"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-4 auto-grid" id="salesInsights"></section>
+
+        <section class="module-surface">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Recent Sales</p>
+              <h3 class="mt-2 font-display text-2xl font-semibold">Completed orders</h3>
+            </div>
+            <span class="rounded-full bg-brand-100 px-4 py-2 text-xs font-semibold text-brand-700">Live inventory linked</span>
+          </div>
+          <div class="data-table-wrapper mt-6">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Warehouse</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="../assets/js/api.js?v=20260328c"></script>
+    <script src="../assets/js/ui.js?v=20260328c"></script>
+    <script src="../assets/js/auth_guard.js?v=20260328c"></script>
+    <script src="../assets/js/app_shell.js?v=20260328c"></script>
+    <script src="../assets/js/sales.js?v=20260328c"></script>
+  </body>
+</html>

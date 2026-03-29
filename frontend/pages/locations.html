@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Control | Locations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="../assets/js/config.js?v=20260329e"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"
+    />
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20260329e" />
+  </head>
+  <body
+    data-page="locations"
+    data-section="Storage Map"
+    data-title="Locations"
+    data-description="Manage addressable storage points, coverage status, and warehouse placement."
+    data-required-permission="locations:view"
+  >
+    <div id="app"></div>
+
+    <template id="page-template">
+      <section class="grid gap-6 lg:grid-cols-4" id="locationSummaryCards"></section>
+
+      <section class="mt-6 module-surface">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Location Directory</p>
+            <h3 class="mt-2 font-display text-2xl font-semibold">Storage points</h3>
+          </div>
+        </div>
+
+        <div class="mt-6 grid gap-3 xl:grid-cols-[1fr_0.6fr_0.6fr]">
+          <input id="locationSearch" class="table-toolbar-input" placeholder="Search name, city, warehouse, country" />
+          <select id="locationSort" class="table-toolbar-select">
+            <option value="name">Sort: Name</option>
+            <option value="city">Sort: City</option>
+            <option value="created">Sort: Created</option>
+          </select>
+          <select id="locationStatusFilter" class="table-toolbar-select">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button
+            id="openLocationModalButton"
+            class="primary-gradient-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:-translate-y-0.5"
+          >
+            <i class="bi bi-plus-circle"></i>
+            Add location
+          </button>
+        </div>
+
+        <div class="data-table-wrapper mt-6">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>Address</th>
+                <th>City</th>
+                <th>Country</th>
+                <th>Warehouse</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="locationTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p id="locationTableSummary" class="text-sm text-slate-500"></p>
+          <div id="locationPagination" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </section>
+
+      <div id="locationModal" class="fixed inset-0 z-[70] hidden items-end justify-center bg-slate-950/65 p-4 backdrop-blur-sm md:items-center">
+        <div class="w-full max-w-3xl rounded-[30px] border border-white/70 bg-white shadow-panel">
+          <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Location</p>
+              <h3 id="locationModalTitle" class="mt-2 font-display text-2xl font-semibold">Add location</h3>
+            </div>
+            <button data-modal-close class="rounded-full border border-slate-200 px-3 py-2 text-slate-500 transition hover:border-brand-300 hover:text-brand-600">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <form id="locationForm" class="space-y-5 px-6 py-6">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Location name</label>
+                <input id="locationName" name="name" class="table-toolbar-input" required />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Warehouse</label>
+                <select id="locationWarehouse" name="warehouse" class="table-toolbar-select" required></select>
+              </div>
+            </div>
+            <div>
+              <label class="mb-2 block text-sm font-semibold">Address</label>
+              <input id="locationAddress" name="address" class="table-toolbar-input" required />
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold">City</label>
+                <input id="locationCity" name="city" class="table-toolbar-input" required />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold">State</label>
+                <input id="locationState" name="state" class="table-toolbar-input" required />
+              </div>
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Country</label>
+                <input id="locationCountry" name="country" class="table-toolbar-input" required />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Status</label>
+                <select id="locationStatus" name="status" class="table-toolbar-select">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div id="locationFormError" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+            <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" data-modal-close class="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Cancel</button>
+              <button id="locationSubmitButton" type="submit" class="rounded-full primary-gradient-btn px-5 py-3 text-sm font-semibold text-white transition">Save location</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="../assets/js/api.js?v=20260329e"></script>
+    <script src="../assets/js/ui.js?v=20260329e"></script>
+    <script src="../assets/js/auth_guard.js?v=20260329e"></script>
+    <script src="../assets/js/app_shell.js?v=20260329e"></script>
+    <script src="../assets/js/locations.js?v=20260329e"></script>
+  </body>
+</html>

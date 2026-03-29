@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Control | Orders</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="../assets/js/config.js?v=20260328c"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"
+    />
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20260328c" />
+  </head>
+  <body
+    data-page="orders"
+    data-section="Workflow"
+    data-title="Orders"
+    data-description="Create and track outbound requests with live fulfillment status."
+    data-required-permission="orders:view"
+  >
+    <div id="app"></div>
+
+    <template id="page-template">
+      <section class="grid gap-6 lg:grid-cols-4" id="orderSummaryCards"></section>
+
+      <section class="mt-6 module-surface">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Workflow Queue</p>
+            <h3 class="mt-2 font-display text-2xl font-semibold">Outbound orders</h3>
+          </div>
+          <button
+            id="openOrderModalButton"
+            class="hidden rounded-full primary-gradient-btn px-5 py-3 text-sm font-semibold text-white transition"
+          >
+            <i class="bi bi-plus-circle me-2"></i>
+            New order
+          </button>
+        </div>
+
+        <div class="mt-6 grid gap-3 xl:grid-cols-[1.1fr_0.55fr_0.55fr]">
+          <input id="orderSearch" class="table-toolbar-input" placeholder="Search order, customer, warehouse" />
+          <select id="orderStatusFilter" class="table-toolbar-select">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="picked">Picked</option>
+            <option value="packed">Packed</option>
+            <option value="shipped">Shipped</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="orderSort" class="table-toolbar-select">
+            <option value="recent">Sort: Recent</option>
+            <option value="amount">Sort: Total</option>
+            <option value="status">Sort: Status</option>
+          </select>
+        </div>
+
+        <div class="data-table-wrapper mt-6">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Warehouse</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orderTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p id="orderTableSummary" class="text-sm text-slate-500"></p>
+          <div id="orderPagination" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+
+      <div id="orderModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-3xl rounded-[32px] border border-white/70 bg-white p-6 shadow-panel">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">New order</p>
+              <h3 id="orderModalTitle" class="mt-2 font-display text-2xl font-semibold text-slate-900">Create order</h3>
+            </div>
+            <button data-modal-close class="rounded-full border border-slate-200 px-3 py-2 text-slate-500 transition hover:border-brand-300 hover:text-brand-600">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <form id="orderForm" class="mt-6 grid gap-4">
+            <div class="grid gap-4 lg:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Customer name</label>
+                <input id="orderCustomer" name="customerName" class="table-toolbar-input" placeholder="Customer or account" required />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Payment method</label>
+                <select id="orderPayment" name="paymentMethod" class="table-toolbar-select">
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="UPI">UPI</option>
+                  <option value="NetBanking">NetBanking</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-semibold text-slate-700">Order items</p>
+                <button type="button" id="addOrderItemButton" class="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-brand-300 hover:text-brand-600">
+                  <i class="bi bi-plus-circle me-1"></i>
+                  Add line
+                </button>
+              </div>
+              <div id="orderItems" class="mt-3 grid gap-3"></div>
+            </div>
+
+            <div id="orderFormError" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" data-modal-close class="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Cancel</button>
+              <button id="orderSubmitButton" type="submit" class="rounded-full primary-gradient-btn px-5 py-3 text-sm font-semibold text-white transition">Create order</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="orderStatusModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-[32px] border border-white/70 bg-white p-6 shadow-panel">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Update order</p>
+              <h3 class="mt-2 font-display text-2xl font-semibold text-slate-900">Status update</h3>
+            </div>
+            <button data-modal-close class="rounded-full border border-slate-200 px-3 py-2 text-slate-500 transition hover:border-brand-300 hover:text-brand-600">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <form id="orderStatusForm" class="mt-6 grid gap-4">
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-slate-700">Status</label>
+              <select id="orderStatusSelect" class="table-toolbar-select">
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="picked">Picked</option>
+                <option value="packed">Packed</option>
+                <option value="shipped">Shipped</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" data-modal-close class="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Cancel</button>
+              <button id="orderStatusSubmitButton" type="submit" class="rounded-full primary-gradient-btn px-5 py-3 text-sm font-semibold text-white transition">Update status</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="../assets/js/api.js?v=20260328c"></script>
+    <script src="../assets/js/ui.js?v=20260328c"></script>
+    <script src="../assets/js/auth_guard.js?v=20260328c"></script>
+    <script src="../assets/js/app_shell.js?v=20260328c"></script>
+    <script src="../assets/js/orders.js?v=20260328c"></script>
+  </body>
+</html>

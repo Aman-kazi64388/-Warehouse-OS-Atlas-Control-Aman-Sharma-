@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Control | Users</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="../assets/js/config.js?v=20260329e"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"
+    />
+    <link rel="stylesheet" href="../assets/css/styles.css?v=20260329e" />
+  </head>
+  <body
+    data-page="users"
+    data-section="Access Control"
+    data-title="Users & Roles"
+    data-description="Admin-managed team access, warehouse assignments, and permission-aware role visibility."
+    data-required-permission="users:view"
+  >
+    <div id="app"></div>
+
+    <template id="page-template">
+      <section class="grid gap-6 lg:grid-cols-4" id="userSummaryCards"></section>
+
+      <section class="mt-6 module-surface">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">Identity Directory</p>
+            <h3 class="mt-2 font-display text-2xl font-semibold">Users and permissions</h3>
+          </div>
+        </div>
+
+        <div class="mt-6 grid gap-3 xl:grid-cols-[1fr_0.6fr_0.6fr]">
+          <input id="userSearch" class="table-toolbar-input" placeholder="Search name, email, warehouse" />
+          <select id="userSort" class="table-toolbar-select">
+            <option value="name">Sort: Name</option>
+            <option value="email">Sort: Email</option>
+            <option value="role">Sort: Role</option>
+          </select>
+          <select id="userRoleFilter" class="table-toolbar-select">
+            <option value="all">All roles</option>
+            <option value="admin">Admin</option>
+            <option value="manager">Manager</option>
+            <option value="user">User</option>
+          </select>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button
+            id="openUserModalButton"
+            class="primary-gradient-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:-translate-y-0.5"
+          >
+            <i class="bi bi-plus-circle"></i>
+            Add user
+          </button>
+        </div>
+
+        <div class="data-table-wrapper mt-6">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Warehouses</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p id="userTableSummary" class="text-sm text-slate-500"></p>
+          <div id="userPagination" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </section>
+
+      <div id="userModal" class="fixed inset-0 z-[70] hidden items-end justify-center bg-slate-950/65 p-4 backdrop-blur-sm md:items-center">
+        <div class="w-full max-w-2xl rounded-[30px] border border-white/70 bg-white shadow-panel">
+          <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.26em] text-brand-500">User account</p>
+              <h3 id="userModalTitle" class="mt-2 font-display text-2xl font-semibold">Add user</h3>
+            </div>
+            <button data-modal-close class="rounded-full border border-slate-200 px-3 py-2 text-slate-500 transition hover:border-brand-300 hover:text-brand-600">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <form id="userForm" class="space-y-5 px-6 py-6">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Full name</label>
+                <input id="userFullName" name="fullName" class="table-toolbar-input" required />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Email</label>
+                <input id="userEmail" name="email" type="email" class="table-toolbar-input" required />
+              </div>
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Password</label>
+                <input id="userPassword" name="password" type="password" class="table-toolbar-input" placeholder="Leave blank to keep current password" />
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-semibold">Role</label>
+                <select id="userRole" name="role" class="table-toolbar-select"></select>
+              </div>
+            </div>
+            <div>
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <label class="block text-sm font-semibold">Warehouse access</label>
+                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                  <input id="userIsActive" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" checked />
+                  Active account
+                </label>
+              </div>
+              <div id="userWarehouseOptions" class="grid gap-3 rounded-[26px] border border-slate-200 bg-slate-50 p-4"></div>
+            </div>
+            <div id="userFormError" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"></div>
+            <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" data-modal-close class="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Cancel</button>
+              <button id="userSubmitButton" type="submit" class="rounded-full primary-gradient-btn px-5 py-3 text-sm font-semibold text-white transition">Save user</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="../assets/js/api.js?v=20260329e"></script>
+    <script src="../assets/js/ui.js?v=20260329e"></script>
+    <script src="../assets/js/auth_guard.js?v=20260329e"></script>
+    <script src="../assets/js/app_shell.js?v=20260329e"></script>
+    <script src="../assets/js/users.js?v=20260329e"></script>
+  </body>
+</html>
